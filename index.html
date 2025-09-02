@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Eye-Controlled Ludo</title>
+    <script src="https://webgazer.cs.brown.edu/webgazer.js?"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(to right, #ff5252, #4caf50, #ffeb3b, #2196f3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .board-container {
+            position: relative;
+            width: 500px;
+            height: 500px;
+            background: #2c3e50;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+        
+        .ludo-board {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            gap: 2px;
+            background: #34495e;
+            padding: 5px;
+        }
+        
+        .cell {
+            background: #ecf0f1;
+            border-radius: 3px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .path-cell {
+            background: #bdc3c7;
+        }
+        
+        .home {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        
+        .home-red {
+            background: linear-gradient(135deg, #ff5252, #b71c1c);
+            grid-area: 1 / 1 / 7 / 7;
+            border-top-left-radius: 10px;
+        }
+        
+        .home-green {
+            background: linear-gradient(135deg, #4caf50, #1b5e20);
+            grid-area: 1 / 10 / 7 / 16;
+            border-top-right-radius: 10px;
+        }
+        
+        .home-yellow {
+            background: linear-gradient(135deg, #ffeb3b, #f57f17);
+            grid-area: 10 / 10 / 16 / 16;
+            border-bottom-right-radius: 10px;
+        }
+        
+        .home-blue {
+            background: linear-gradient(135deg, #2196f3, #0d47a1);
+            grid-area: 10 / 1 / 16 / 7;
+            border-bottom-left-radius: 10px;
+        }
+        
+        .center {
+            grid-area: 7 / 7 / 10 / 10;
+            background: linear-gradient(45deg, #ff5252, #4caf50, #ffeb3b, #2196f3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+        }
+        
+        .path {
+            background: #7f8c8d;
+        }
+        
+        .path-red {
+            background: #ffcdd2;
+        }
+        
+        .path-green {
+            background: #c8e6c9;
+        }
+        
+        .path-yellow {
+            background: #fff9c4;
+        }
+        
+        .path-blue {
+            background: #bbdefb;
+        }
+        
+        .player-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            width: 300px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .player {
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.15);
+            transition: all 0.3s ease;
+        }
+        
+        .player.active {
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+            transform: scale(1.03);
+        }
+        
+        .player-red { border-left: 5px solid #ff5252; }
+        .player-green { border-left: 5px solid #4caf50; }
+        .player-yellow { border-left: 5px solid #ffeb3b; }
+        .player-blue { border-left: 5px solid #2196f3; }
+        
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .pieces {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .piece {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #000;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .piece:hover {
+            transform: scale(1.2);
+        }
+        
+        .piece-red { background: #ff5252; }
+        .piece-green { background: #4caf50; }
+        .piece-yellow { background: #ffeb3b; }
+        .piece-blue { background: #2196f3; }
+        
+        .dice-container {
+            display: flex;
+            justify-content: center;
+            margin: 15px 0;
+        }
+        
+        .dice {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .dice:hover {
+            transform: rotate(10deg);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(to right, #2196f3, #1976d2);
+            color: white;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .calibration-point {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: red;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+            animation: pulse 1s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.2); }
+        }
+        
+        .gaze-pointer {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: rgba(255, 0, 0, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1000;
+            transform: translate(-50%, -50%);
+            transition: all 0.1s ease;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.7);
+        }
+        
+        .webcam-container {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .webcam-feed {
+            width: 200px;
+            height: 150px;
+            border: 2px solid white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .status {
+            margin-top: 10px;
+            font-weight: bold;
+            text-align: center;
+            min-height: 24px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            max-width: 800px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .instructions h2 {
+            margin-bottom: 15px;
+            color: #ffeb3b;
+            text-align: center;
+        }
+        
+        .instructions-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+            line-height: 1.6;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .tips {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .tips h3 {
+            margin-bottom: 10px;
+            color: #4caf50;
+        }
+        
+        @media (max-width: 900px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .board-container {
+                width: 90vw;
+                height: 90vw;
+            }
+            
+            .player-panel {
+                width: 90%;
+            }
+            
+            .instructions-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .winning {
+            animation: glow 1.5s infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 10px #ffeb3b, 0 0 20px #ffeb3b; }
+            to { box-shadow: 0 0 20px #ffeb3b, 0 0 30px #ffeb3b; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Enhanced Eye-Controlled Ludo</h1>
+        <p class="subtitle">Play Ludo using your eye movements. Calibrate the eye tracker, then look at game elements and blink to interact.</p>
+    </div>
+    
+    <div class="game-container">
+        <div class="board-container">
+            <div class="ludo-board">
+                <!-- Red Home -->
+                <div class="home home-red">
+                    <div class="piece piece-red" data-piece="0">1</div>
+                    <div class="piece piece-red" data-piece="1">2</div>
+                    <div class="piece piece-red" data-piece="2">3</div>
+                    <div class="piece piece-red" data-piece="3">4</div>
+                </div>
+                
+                <!-- Green Home -->
+                <div class="home home-green">
+                    <div class="piece piece-green" data-piece="0">1</div>
+                    <div class="piece piece-green" data-piece="1">2</div>
+                    <div class="piece piece-green" data-piece="2">3</div>
+                    <div class="piece piece-green" data-piece="3">4</div>
+                </div>
+                
+                <!-- Yellow Home -->
+                <div class="home home-yellow">
+                    <div class="piece piece-yellow" data-piece="0">1</div>
+                    <div class="piece piece-yellow" data-piece="1">2</div>
+                    <div class="piece piece-yellow" data-piece="2">3</div>
+                    <div class="piece piece-yellow" data-piece="3">4</div>
+                </div>
+                
+                <!-- Blue Home -->
+                <div class="home home-blue">
+                    <div class="piece piece-blue" data-piece="0">1</div>
+                    <div class="piece piece-blue" data-piece="1">2</div>
+                    <div class="piece piece-blue" data-piece="2">3</div>
+                    <div class="piece piece-blue" data-piece="3">4</div>
+                </div>
+                
+                <!-- Center -->
+                <div class="center">LUDO</div>
+                
+                <!-- Path cells would be generated with JavaScript -->
+            </div>
+            
+            <div class="gaze-pointer" id="gazePointer"></div>
+        </div>
+        
+        <div class="player-panel">
+            <h2>Players</h2>
+            <div class="player player-red active">
+                <div class="player-header">
+                    <h3>Player 1 (Red)</h3>
+                    <span class="player-status">▶ Your turn</span>
+                </div>
+                <div class="pieces">
+                    <div class="piece piece-red">1</div>
+                    <div class="piece piece-red">2</div>
+                    <div class="piece piece-red">3</div>
+                    <div class="piece piece-red">4</div>
+                </div>
+            </div>
+            
+            <div class="player player-green">
+                <div class="player-header">
+                    <h3>Player 2 (Green)</h3>
+                    <span class="player-status">Waiting</span>
+                </div>
+                <div class="pieces">
+                    <div class="piece piece-green">1</div>
+                    <div class="piece piece-green">2</div>
+                    <div class="piece piece-green">3</div>
+                    <div class="piece piece-green">4</div>
+                </div>
+            </div>
+            
+            <div class="player player-yellow">
+                <div class="player-header">
+                    <h3>Player 3 (Yellow)</h3>
+                    <span class="player-status">Waiting</span>
+                </div>
+                <div class="pieces">
+                    <div class="piece piece-yellow">1</div>
+                    <div class="piece piece-yellow">2</div>
+                    <div class="piece piece-yellow">3</div>
+                    <div class="piece piece-yellow">4</div>
+                </div>
+            </div>
+            
+            <div class="player player-blue">
+                <div class="player-header">
+                    <h3>Player 4 (Blue)</h3>
+                    <span class="player-status">Waiting</span>
+                </div>
+                <div class="pieces">
+                    <div class="piece piece-blue">1</div>
+                    <div class="piece piece-blue">2</div>
+                    <div class="piece piece-blue">3</div>
+                    <div class="piece piece-blue">4</div>
+                </div>
+            </div>
+            
+            <div class="dice-container">
+                <div class="dice" id="dice">0</div>
+            </div>
+            
+            <div class="status" id="status">Initializing eye tracker...</div>
+            
+            <div class="controls">
+                <button id="calibrateBtn">Calibrate Eye Tracker</button>
+                <button id="rollBtn">Roll Dice (Look at dice and blink)</button>
+                <button id="resetBtn">Reset Game</button>
+            </div>
+            
+            <div class="webcam-container">
+                <div class="webcam-feed">
+                    <video id="webcamVideo" width="200" height="150" autoplay muted></video>
+                </div>
+                <div class="webcam-status">Webcam: <span id="webcamStatus">Initializing...</span></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <h2>How to Play with Your Eyes</h2>
+        <div class="instructions-content">
+            <ol>
+                <li>Click "Calibrate Eye Tracker" and follow the points on screen</li>
+                <li>Look at the dice and blink to roll (or click the roll button)</li>
+                <li>Look at the piece you want to move and blink to select it</li>
+                <li>The game will automatically move your piece based on the dice roll</li>
+                <li>Get all your pieces to the center to win!</li>
+            </ol>
+            
+            <div class="tips">
+                <h3>Tips for Better Eye Tracking</h3>
+                <p>• Sit in a well-lit area</p>
+                <p>• Ensure your webcam can see your eyes clearly</p>
+                <p>• Keep your head relatively still during calibration</p>
+                <p>• Blink deliberately when selecting items</p>
+                <p>• Recalibrate if tracking seems inaccurate</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Game state
+            const gameState = {
+                currentPlayer: 0,
+                players: ['red', 'green', 'yellow', 'blue'],
+                diceValue: 0,
+                canRoll: true,
+                pieces: {
+                    red: [0, 0, 0, 0], // 0 means in home, >0 means on board
+                    green: [0, 0, 0, 0],
+                    yellow: [0, 0, 0, 0],
+                    blue: [0, 0, 0, 0]
+                },
+                // Simplified path for demonstration
+                path: Array(52).fill(0),
+                calibrationPoints: [
+                    {x: 50, y: 50},
+                    {x: window.innerWidth - 50, y: 50},
+                    {x: window.innerWidth - 50, y: window.innerHeight - 50},
+                    {x: 50, y: window.innerHeight - 50},
+                    {x: window.innerWidth / 2, y: window.innerHeight / 2}
+                ]
+            };
+            
+            const diceElement = document.getElementById('dice');
+            const statusElement = document.getElementById('status');
+            const webcamStatusElement = document.getElementById('webcamStatus');
+            const gazePointer = document.getElementById('gazePointer');
+            const calibrateBtn = document.getElementById('calibrateBtn');
+            const rollBtn = document.getElementById('rollBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const webcamVideo = document.getElementById('webcamVideo');
+            
+            let isCalibrating = false;
+            let lastBlinkTime = 0;
+            let gazeHistory = [];
+            let calibrationIndex = 0;
+            
+            // Initialize WebGazer
+            function initWebGazer() {
+                statusElement.textContent = "Please allow webcam access for eye tracking";
+                
+                webgazer.setRegression('ridge')
+                    .setGazeListener(function(data, elapsedTime) {
+                        if (data == null) {
+                            webcamStatusElement.textContent = "Not detecting eyes";
+                            return;
+                        }
+                        
+                        const x = data.x;
+                        const y = data.y;
+                        
+                        // Update gaze pointer position
+                        gazePointer.style.left = x + 'px';
+                        gazePointer.style.top = y + 'px';
+                        
+                        // Store gaze history for blink detection
+                        gazeHistory.push({x, y, time: elapsedTime});
+                        if (gazeHistory.length > 10) {
+                            gazeHistory.shift();
+                        }
+                        
+                        // Check for blink (rapid vertical movement)
+                        detectBlink();
+                        
+                        webcamStatusElement.textContent = "Tracking active";
+                    })
+                    .begin()
+                    .showPredictionPoints(true);
+                
+                // Set up the webcam
+                webgazer.params.webgazerContainer = 'webcamVideo';
+                
+                statusElement.textContent = "Eye tracker initialized. Please calibrate.";
+            }
+            
+            // Detect blink based on rapid vertical gaze movement
+            function detectBlink() {
+                if (gazeHistory.length < 5) return;
+                
+                const now = Date.now();
+                if (now - lastBlinkTime < 1000) return; // Prevent multiple detections
+                
+                const recent = gazeHistory.slice(-5);
+                const verticalMovements = [];
+                
+                for (let i = 1; i < recent.length; i++) {
+                    verticalMovements.push(Math.abs(recent[i].y - recent[i-1].y));
+                }
+                
+                const avgMovement = verticalMovements.reduce((a, b) => a + b, 0) / verticalMovements.length;
+                
+                if (avgMovement > 30) { // Threshold for blink detection
+                    lastBlinkTime = now;
+                    handleBlink();
+                }
+            }
+            
+            // Handle blink action
+            function handleBlink() {
+                const gazeX = parseFloat(gazePointer.style.left);
+                const gazeY = parseFloat(gazePointer.style.top);
+                
+                // Check if blinking at the dice
+                const diceRect = diceElement.getBoundingClientRect();
+                if (gazeX >= diceRect.left && gazeX <= diceRect.right &&
+                    gazeY >= diceRect.top && gazeY <= diceRect.bottom) {
+                    rollDice();
+                    return;
+                }
+                
+                // Check if blinking at a game piece
+                const pieces = document.querySelectorAll('.piece');
+                pieces.forEach(piece => {
+                    const rect = piece.getBoundingClientRect();
+                    if (gazeX >= rect.left && gazeX <= rect.right &&
+                        gazeY >= rect.top && gazeY <= rect.bottom) {
+                        const color = piece.classList[1].split('-')[1];
+                        const pieceIndex = parseInt(piece.textContent) - 1;
+                        
+                        if (gameState.players[gameState.currentPlayer] === color && gameState.diceValue > 0) {
+                            movePiece(color, pieceIndex);
+                        }
+                    }
+                });
+            }
+            
+            // Roll the dice
+            function rollDice() {
+                if (!gameState.canRoll) return;
+                
+                // Animate dice roll
+                let rolls = 0;
+                const maxRolls = 10;
+                const rollInterval = setInterval(() => {
+                    gameState.diceValue = Math.floor(Math.random() * 6) + 1;
+                    diceElement.textContent = gameState.diceValue;
+                    rolls++;
+                    
+                    if (rolls >= maxRolls) {
+                        clearInterval(rollInterval);
+                        statusElement.textContent = `Player ${gameState.currentPlayer + 1} rolled a ${gameState.diceValue}`;
+                        gameState.canRoll = false;
+                        
+                        // If no valid moves, move to next player
+                        setTimeout(() => {
+                            if (!hasValidMoves()) {
+                                statusElement.textContent = `No valid moves for Player ${gameState.currentPlayer + 1}. Next player's turn.`;
+                                setTimeout(nextPlayer, 1500);
+                            }
+                        }, 1000);
+                    }
+                }, 100);
+            }
+            
+            // Check if current player has valid moves
+            function hasValidMoves() {
+                const color = gameState.players[gameState.currentPlayer];
+                const pieces = gameState.pieces[color];
+                
+                // Check if any piece can move
+                for (let i = 0; i < pieces.length; i++) {
+                    if (pieces[i] === 0 && gameState.diceValue === 6) {
+                        return true; // Can move a piece out of home
+                    }
+                    if (pieces[i] > 0 && pieces[i] + gameState.diceValue <= 57) {
+                        return true; // Can move a piece on the board
+                    }
+                }
+                
+                return false;
+            }
+            
+            // Move a piece
+            function movePiece(color, pieceIndex) {
+                if (gameState.players[gameState.currentPlayer] !== color) return;
+                
+                const currentPosition = gameState.pieces[color][pieceIndex];
+                
+                // Check if moving out of home
+                if (currentPosition === 0) {
+                    if (gameState.diceValue === 6) {
+                        gameState.pieces[color][pieceIndex] = 1;
+                        updatePiecePosition(color, pieceIndex, 1);
+                        statusElement.textContent = `Player ${gameState.currentPlayer + 1} moved a piece out!`;
+                        setTimeout(nextPlayer, 1500);
+                    }
+                    return;
+                }
+                
+                // Check if moving on the board
+                const newPosition = currentPosition + gameState.diceValue;
+                if (newPosition <= 57) {
+                    gameState.pieces[color][pieceIndex] = newPosition;
+                    updatePiecePosition(color, pieceIndex, newPosition);
+                    
+                    // Check if piece reached the end
+                    if (newPosition === 57) {
+                        statusElement.textContent = `Player ${gameState.currentPlayer + 1} has a piece in the finish!`;
+                        
+                        // Check for win
+                        if (checkWin(color)) {
+                            statusElement.textContent = `Player ${gameState.currentPlayer + 1} wins the game!`;
+                            document.querySelector(`.player-${color}`).classList.add('winning');
+                            gameState.canRoll = false;
+                            return;
+                        }
+                    } else {
+                        statusElement.textContent = `Player ${gameState.currentPlayer + 1} moved a piece to ${newPosition}`;
+                    }
+                    
+                    setTimeout(nextPlayer, 1500);
+                }
+            }
+            
+            // Check if a player has won
+            function checkWin(color) {
+                return gameState.pieces[color].every(position => position === 57);
+            }
+            
+            // Update visual position of a piece (simplified)
+            function updatePiecePosition(color, pieceIndex, position) {
+                const pieceElement = document.querySelectorAll(`.piece-${color}`)[pieceIndex];
+                
+                // For demonstration, we'll just add a simple animation
+                pieceElement.style.transition = 'all 0.5s ease';
+                pieceElement.style.transform = 'scale(1.3) translateY(-5px)';
+                
+                setTimeout(() => {
+                    pieceElement.style.transform = 'scale(1)';
+                }, 500);
+            }
+            
+            // Move to next player
+            function nextPlayer() {
+                // Reset dice
+                gameState.diceValue = 0;
+                diceElement.textContent = '0';
+                
+                // Update current player
+                gameState.currentPlayer = (gameState.currentPlayer + 1) % 4;
+                gameState.canRoll = true;
+                
+                // Update active player highlight
+                document.querySelectorAll('.player').forEach((player, index) => {
+                    if (index === gameState.currentPlayer) {
+                        player.classList.add('active');
+                        player.querySelector('.player-status').textContent = '▶ Your turn';
+                    } else {
+                        player.classList.remove('active');
+                        player.querySelector('.player-status').textContent = 'Waiting';
+                    }
+                });
+                
+                statusElement.textContent = `Player ${gameState.currentPlayer + 1}'s turn. Look at the dice and blink to roll.`;
+            }
+            
+            // Calibration function
+            function calibrate() {
+                if (isCalibrating) return;
+                
+                isCalibrating = true;
+                statusElement.textContent = "Follow the points with your eyes. Click when you're looking directly at each point.";
+                calibrationIndex = 0;
+                
+                showCalibrationPoint();
+            }
+            
+            function showCalibrationPoint() {
+                if (calibrationIndex >= gameState.calibrationPoints.length) {
+                    // Calibration complete
+                    isCalibrating = false;
+                    statusElement.textContent = "Calibration complete! Now you can play by looking at elements and blinking.";
+                    return;
+                }
+                
+                const point = document.createElement('div');
+                point.className = 'calibration-point';
+                point.style.left = gameState.calibrationPoints[calibrationIndex].x + 'px';
+                point.style.top = gameState.calibrationPoints[calibrationIndex].y + 'px';
+                
+                point.addEventListener('click', function() {
+                    document.body.removeChild(point);
+                    calibrationIndex++;
+                    setTimeout(showCalibrationPoint, 500);
+                });
+                
+                document.body.appendChild(point);
+            }
+            
+            // Event listeners
+            calibrateBtn.addEventListener('click', calibrate);
+            
+            rollBtn.addEventListener('click', function() {
+                if (gameState.canRoll) {
+                    rollDice();
+                }
+            });
+            
+            resetBtn.addEventListener('click', function() {
+                // Reset game state
+                gameState.currentPlayer = 0;
+                gameState.diceValue = 0;
+                gameState.canRoll = true;
+                
+                for (let color in gameState.pieces) {
+                    gameState.pieces[color] = [0, 0, 0, 0];
+                }
+                
+                diceElement.textContent = '0';
+                
+                // Remove winning animation
+                document.querySelectorAll('.player').forEach(player => {
+                    player.classList.remove('winning');
+                });
+                
+                // Update active player highlight
+                document.querySelectorAll('.player').forEach((player, index) => {
+                    if (index === 0) {
+                        player.classList.add('active');
+                        player.querySelector('.player-status').textContent = '▶ Your turn';
+                    } else {
+                        player.classList.remove('active');
+                        player.querySelector('.player-status').textContent = 'Waiting';
+                    }
+                });
+                
+                statusElement.textContent = "Game reset. Calibrate if needed, then look at the dice and blink to roll.";
+            });
+            
+            // Initialize the game
+            initWebGazer();
+            
+            // Generate board path (simplified for demo)
+            generateBoard();
+            
+            function generateBoard() {
+                // This would generate the actual Ludo board path in a real implementation
+                // For this demo, we'll keep it simple
+            }
+        });
+    </script>
+</body>
+</html>
